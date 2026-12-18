@@ -4,7 +4,7 @@ A small insurance core system in **Core Java 17**, modelled on the three parts o
 
 | Module | Like Guidewire... | What it does |
 |---|---|---|
-| `PolicyService` | PolicyCenter | Quote, issue, cancel and expire Auto and Home policies |
+| `PolicyService` | PolicyCenter | Auto, Home and Travel policies |
 | `BillingService` | BillingCenter | Split the premium into 1/2/4/12 instalments, take payments, find overdue invoices |
 | `ClaimService` | ClaimCenter | First notice of loss, review, approve with deductible and coverage-limit rules, pay |
 
@@ -13,7 +13,7 @@ Data is stored either in memory or in a SQL database (H2) through plain **JDBC**
 ## Run it
 
 ```bash
-mvn test                 # 31 JUnit 5 tests
+mvn test                 # 35 JUnit 5 tests
 mvn -q compile exec:java # demo run
 ```
 
