@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>InsureFlow | Policies</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="bar">
+    <strong>InsureFlow</strong>
+    <span>Signed in as <span id="current-user"></span></span>
+    <button id="logout-button" class="link">Sign out</button>
+</header>
+<main class="card">
+    <h1>Policies</h1>
+    <input id="search" placeholder="Search by holder or ID" aria-label="Search policies">
+    <table id="policy-table">
+        <thead><tr><th>ID</th><th>Holder</th><th>Type</th><th>Premium (INR)</th><th>Status</th><th></th></tr></thead>
+        <tbody></tbody>
+    </table>
+    <p id="empty-message" class="muted" hidden>No policies match your search.</p>
+
+    <h2>New policy</h2>
+    <form id="policy-form" novalidate>
+        <label for="holder">Policy holder</label>
+        <input id="holder" name="holder">
+        <label for="type">Type</label>
+        <select id="type" name="type">
+            <option value="">Select a type</option>
+            <option value="MOTOR">MOTOR</option>
+            <option value="HEALTH">HEALTH</option>
+            <option value="TRAVEL">TRAVEL</option>
+        </select>
+        <label for="premium">Annual premium (INR)</label>
+        <input id="premium" name="premium" inputmode="decimal">
+        <button id="create-button" type="submit">Create policy</button>
+        <ul id="form-errors" class="error" role="alert" hidden></ul>
+        <p id="form-success" class="success" role="status" hidden></p>
+    </form>
+</main>
+<script>
+    const token = sessionStorage.getItem('token');
+    if (!token) {
+        window.location.href = '/login.html';
+    }
+    document.getElementById('current-user').textContent = sessionStorage.getItem('user') || '';
+    const auth = {'Authorization': 'Bearer ' + token};
+    let policies = [];
+
+    function render() {
+        const q = document.getElementById('search').value.trim().toLowerCase();
+        const rows = policies.filter(p => !q || p.holder.toLowerCase().includes(q) || p.id.toLowerCase().includes(q));
+        const body = document.querySelector('#policy-table tbody');
+        body.innerHTML = '';
+        for (const p of rows) {
+            const tr = document.createElement('tr');
+            tr.dataset.id = p.id;
+            for (const v of [p.id, p.holder, p.type, p.premium.toFixed(2), p.status]) {
+                const td = document.createElement('td');
+                td.textContent = v;
+                tr.appendChild(td);
+            }
+            const td = document.createElement('td');
+            const del = document.createElement('button');
+            del.className = 'link delete-button';
+            del.textContent = 'Delete';
+            del.addEventListener('click', () => remove(p.id));
+            td.appendChild(del);
+            tr.appendChild(td);
+            body.appendChild(tr);
+        }
+        document.getElementById('empty-message').hidden = rows.length > 0;
+    }
+
+    async function load() {
+        const res = await fetch('/api/policies', {headers: auth});
+        if (res.status === 401) {
+            sessionStorage.clear();
+            window.location.href = '/login.html';
+            return;
+        }
+        policies = await res.json();
+        render();
+    }
+
+    async function remove(id) {
+        await fetch('/api/policies/' + encodeURIComponent(id), {method: 'DELETE', headers: auth});
+        await load();
+    }
+
+    document.getElementById('search').addEventListener('input', render);
+    document.getElementById('logout-button').addEventListener('click', () => {
+        sessionStorage.clear();
+        window.location.href = '/login.html';
+    });
+
+    document.getElementById('policy-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errors = document.getElementById('form-errors');
+        const success = document.getElementById('form-success');
+        errors.hidden = true;
+        success.hidden = true;
+        const premiumText = document.getElementById('premium').value.trim();
+        const premium = premiumText === '' || isNaN(Number(premiumText)) ? null : Number(premiumText);
+        const res = await fetch('/api/policies', {
+            method: 'POST',
+            headers: {...auth, 'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                holder: document.getElementById('holder').value,
+                type: document.getElementById('type').value,
+                premium
+            })
+        });
+        const data = await res.json();
+        if (res.status === 201) {
+            success.textContent = 'Created policy ' + data.id;
+            success.hidden = false;
+            e.target.reset();
+            await load();
+        } else {
+            errors.innerHTML = '';
+            for (const msg of data.errors || ['Could not create policy']) {
+                const li = document.createElement('li');
+                li.textContent = msg;
+                errors.appendChild(li);
+            }
+            errors.hidden = false;
+        }
+    });
+
+    load();
+</script>
+</body>
+</html>

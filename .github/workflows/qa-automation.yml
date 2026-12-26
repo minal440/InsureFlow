@@ -1,0 +1,40 @@
+name: QA Automation (Selenium + REST Assured)
+
+on:
+  push:
+    paths: ['qa-automation/**', '.github/workflows/qa-automation.yml']
+  pull_request:
+    paths: ['qa-automation/**', '.github/workflows/qa-automation.yml']
+
+defaults:
+  run:
+    working-directory: qa-automation
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: qa-automation/pom.xml
+
+      - name: Smoke tests (fail fast)
+        run: mvn -B test -Dsuite=src/test/resources/smoke.xml
+
+      - name: Full regression suite (API + UI, headless Chrome)
+        run: mvn -B test
+
+      - name: Upload TestNG reports and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-automation-reports
+          path: |
+            qa-automation/target/surefire-reports/
+            qa-automation/target/screenshots/
+          if-no-files-found: ignore

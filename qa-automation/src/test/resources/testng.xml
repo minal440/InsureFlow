@@ -1,0 +1,15 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="InsureFlow QA Automation" verbose="1">
+    <test name="API tests">
+        <classes>
+            <class name="com.insureflow.qa.api.AuthApiTests"/>
+            <class name="com.insureflow.qa.api.PolicyApiTests"/>
+        </classes>
+    </test>
+    <test name="UI tests">
+        <classes>
+            <class name="com.insureflow.qa.ui.LoginUiTests"/>
+            <class name="com.insureflow.qa.ui.PolicyUiTests"/>
+        </classes>
+    </test>
+</suite>
