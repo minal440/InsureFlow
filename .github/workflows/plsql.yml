@@ -34,5 +34,5 @@ jobs:
 
       - name: Build schema, compile PL/SQL and run tests
         run: |
-          docker exec ${{ job.services.oracle.id }} \
-            sqlplus -s -L insureflow/InsureFlow2026@//localhost:1521/FREEPDB1 @/tmp/plsql/run_all.sql
+          docker exec -w /tmp/plsql ${{ job.services.oracle.id }} \
+            sqlplus -s -L insureflow/InsureFlow2026@//localhost:1521/FREEPDB1 @run_all.sql

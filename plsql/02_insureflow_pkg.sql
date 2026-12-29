@@ -71,7 +71,8 @@ CREATE OR REPLACE PACKAGE BODY insureflow_pkg AS
         p_start_date  IN  policies.start_date%TYPE,
         p_policy_id   OUT policies.policy_id%TYPE
     ) IS
-        v_month DATE;
+        v_month   DATE;
+        v_amount  invoices.amount%TYPE;
     BEGIN
         IF p_holder IS NULL OR TRIM(p_holder) IS NULL THEN
             RAISE_APPLICATION_ERROR(c_invalid_input, 'holder is required');
@@ -93,12 +94,13 @@ CREATE OR REPLACE PACKAGE BODY insureflow_pkg AS
 
         p_policy_id := 'P' || policy_seq.NEXTVAL;
         v_month := TRUNC(p_start_date, 'MM');
+        v_amount := monthly_amount(p_premium);   -- private functions cannot be called inside SQL
 
         INSERT INTO policies (policy_id, holder, policy_type, annual_premium, coverage_limit, start_date)
         VALUES (p_policy_id, TRIM(p_holder), p_type, p_premium, p_coverage, p_start_date);
 
         INSERT INTO invoices (policy_id, billing_month, amount, due_date)
-        VALUES (p_policy_id, v_month, monthly_amount(p_premium), v_month + 14);
+        VALUES (p_policy_id, v_month, v_amount, v_month + 14);
     EXCEPTION
         WHEN OTHERS THEN
             IF SQLCODE <> c_invalid_input THEN
@@ -167,6 +169,7 @@ CREATE OR REPLACE PACKAGE BODY insureflow_pkg AS
 
         v_policy  c_active%ROWTYPE;
         v_month   DATE;
+        v_amount  invoices.amount%TYPE;
     BEGIN
         IF p_month IS NULL THEN
             RAISE_APPLICATION_ERROR(c_invalid_input, 'billing month is required');
@@ -180,9 +183,10 @@ CREATE OR REPLACE PACKAGE BODY insureflow_pkg AS
             FETCH c_active INTO v_policy;
             EXIT WHEN c_active%NOTFOUND;
 
+            v_amount := monthly_amount(v_policy.annual_premium);
             BEGIN
                 INSERT INTO invoices (policy_id, billing_month, amount, due_date)
-                VALUES (v_policy.policy_id, v_month, monthly_amount(v_policy.annual_premium), v_month + 14);
+                VALUES (v_policy.policy_id, v_month, v_amount, v_month + 14);
                 p_created := p_created + 1;
             EXCEPTION
                 WHEN DUP_VAL_ON_INDEX THEN
