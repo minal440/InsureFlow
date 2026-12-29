@@ -1,0 +1,38 @@
+name: PL/SQL (Oracle Database)
+
+on:
+  push:
+    paths: ['plsql/**', '.github/workflows/plsql.yml']
+  pull_request:
+    paths: ['plsql/**', '.github/workflows/plsql.yml']
+
+jobs:
+  oracle:
+    runs-on: ubuntu-latest
+
+    services:
+      oracle:
+        # Oracle Database 23ai Free, started fresh for every run
+        image: gvenzl/oracle-free:23-slim-faststart
+        env:
+          ORACLE_RANDOM_PASSWORD: 'true'
+          APP_USER: insureflow
+          APP_USER_PASSWORD: InsureFlow2026
+        ports:
+          - 1521:1521
+        options: >-
+          --health-cmd healthcheck.sh
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy scripts into the database container
+        run: docker cp plsql ${{ job.services.oracle.id }}:/tmp/plsql
+
+      - name: Build schema, compile PL/SQL and run tests
+        run: |
+          docker exec ${{ job.services.oracle.id }} \
+            sqlplus -s -L insureflow/InsureFlow2026@//localhost:1521/FREEPDB1 @/tmp/plsql/run_all.sql
